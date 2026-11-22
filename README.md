@@ -9,3 +9,6 @@ Bedzie wypelniac puste dni, zakresy itp.
 
 ## RSS Service Updates
 Lista updateów serwisów
+
+## Strona playera Navidrome iframe
+Tak jak w tytule, mały player do navidrome jako widget glance. Moze juz jest cos takiego wbudowane, trzeba sprawdzić. 
