@@ -1,5 +1,6 @@
 use std::env;
 mod config;
+mod forgejo;
 
 fn main() {
     let args = env::vars();
