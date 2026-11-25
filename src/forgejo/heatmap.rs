@@ -1,10 +1,10 @@
+use jiff::{Span, Timestamp, ZonedDateTime, civil::Date, tz::TimeZone};
+use serde_json::{Value, json};
 use std::{collections::HashMap, fmt};
-use jiff::{civil::Date, Timestamp, tz::TimeZone, ZonedDateTime, Span};
-use serde_json::Value;
 
 #[derive(Default)]
 pub struct Heatmap {
-    cells: HashMap<Date, i64>
+    cells: HashMap<Date, i64>,
 }
 
 #[derive(Debug)]
@@ -15,13 +15,19 @@ pub enum HeatmapError {
 }
 
 impl From<serde_json::Error> for HeatmapError {
-    fn from(err: serde_json::Error) -> Self { Self::Json(err) }
+    fn from(err: serde_json::Error) -> Self {
+        Self::Json(err)
+    }
 }
 impl From<jiff::Error> for HeatmapError {
-    fn from(err: jiff::Error) -> Self { Self::Time(err) }
+    fn from(err: jiff::Error) -> Self {
+        Self::Time(err)
+    }
 }
 impl From<&'static str> for HeatmapError {
-    fn from(msg: &'static str) -> Self { Self::InvalidFormat(msg) }
+    fn from(msg: &'static str) -> Self {
+        Self::InvalidFormat(msg)
+    }
 }
 
 impl fmt::Display for Heatmap {
@@ -57,13 +63,12 @@ impl std::error::Error for HeatmapError {
     }
 }
 
-
 impl Heatmap {
     pub fn new() -> Self {
         Self::default()
     }
 
-    fn add(&mut self, date: Date, contributions: i64) -> Result<(), HeatmapError>{
+    fn add(&mut self, date: Date, contributions: i64) -> Result<(), HeatmapError> {
         if self.cells.contains_key(&date) {
             *self.cells.entry(date).or_default() += contributions;
         } else {
@@ -71,15 +76,14 @@ impl Heatmap {
         }
         Ok(())
     }
-    
+
     fn add_json(&mut self, json_string: &str) -> Result<(), HeatmapError> {
         let json_val: Value = serde_json::from_str(json_string)?;
         let cell_array = json_val.as_array().ok_or("To nie jest array")?;
 
         // Deserializacja jsona
         for cell_val in cell_array {
-            let cell_obj = cell_val.as_object()
-                .ok_or("To nie jest obiekt")?;
+            let cell_obj = cell_val.as_object().ok_or("To nie jest obiekt")?;
             let cell_timestamp = cell_obj
                 .get("timestamp")
                 .expect("Brak timestampu w obiekcie");
@@ -91,11 +95,11 @@ impl Heatmap {
 
             // Konwersja timestamp na Date
             let cell_timestamp: Timestamp = Timestamp::from_second(
-                cell_timestamp.as_i64().expect("Timestamp nie przekonwertował na int")
-                )?;
-            let cell_date: Date = cell_timestamp
-                .to_zoned_datetime(TimeZone::system())
-                .into();
+                cell_timestamp
+                    .as_i64()
+                    .expect("Timestamp nie przekonwertował na int"),
+            )?;
+            let cell_date: Date = cell_timestamp.to_zoned_datetime(TimeZone::system()).into();
             self.add(cell_date, cell_contributions)?;
         }
         Ok(())
@@ -105,17 +109,57 @@ impl Heatmap {
     // Poziom to wartosci `0 - levels` która reprezentuje znormalizowana ilosc kontrybucji
     // Json zaczyna się datą `days` dni temu a konczy na dniu dzisiejszym
     // Dni które nie występują w Heatmap są wypełniane 0 contributions i 0 level
-    pub fn to_json (&self, days: u32, levels: u16) -> Result<Value, jiff::Error> {
-        let mut result_vec: Vec<(Date, i64)> = Vec::with_capacity(days as usize);
+    pub fn to_json(&self, days: u32, levels: u16) -> Result<Value, jiff::Error> {
+        let mut result_vec: Vec<Value> = Vec::with_capacity(days as usize);
         let today: Date = ZonedDateTime::now().date();
         let start_date: Date = today.checked_sub(Span::new().days(days))?;
 
         println!("od {} do {}", start_date, today);
-        unimplemented!()
+        // Pętla od start_date do today
+        for offset in 0..=days {
+            let day = start_date.checked_add(Span::new().days(offset as i64))?;
+            let value: Value;
+            // sprawdz czy day istnieje w Heatmap
+            if let Some(contributions) = self.cells.get(&day) {
+                value = json!({
+                    "date": day.to_string(),
+                    "contributions": contributions,
+                    "level": 0
+                });
+            } else {
+                value = json!({
+                    "date": day.to_string(),
+                    "contributions": 0,
+                    "level": 0,
+                });
+            }
+            result_vec.push(value);
+        }
+        result_vec = Self::normalize(result_vec, levels);
+        Ok(Value::Array(result_vec))
+    }
+    fn normalize(mut data: Vec<Value>, levels: u16) -> Vec<Value> {
+        let max = data
+            .iter()
+            .filter_map(|v| v["contributions"].as_i64())
+            .max()
+            .unwrap_or(0);
+
+        for value in &mut data {
+            let contributions = value["contributions"].as_i64().unwrap_or(0);
+
+            let level = if max == 0 || contributions == 0 {
+                0
+            } else {
+                ((contributions as f64 / max as f64) * levels as f64).ceil() as u16
+            };
+
+            value["level"] = json!(level);
+        }
+
+        data
     }
 }
-
-
 
 #[cfg(test)]
 mod tests {
@@ -132,7 +176,7 @@ mod tests {
         let mut heatmap = Heatmap::default();
         heatmap.add(d_minus_5, 2); // najstarszy dzień (połowa maks. wartości)
         heatmap.add(d_minus_2, 4); // wartość maksymalna -> poziom 4
-        heatmap.add(today, 1);     // dzisiaj
+        heatmap.add(today, 1); // dzisiaj
 
         let result = heatmap.to_json(5, 4)?;
         let entries = result.as_array().expect("Oczekiwano tablicy JSON");
