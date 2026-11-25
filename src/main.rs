@@ -1,10 +1,15 @@
-use std::env;
+use std::{env, net::TcpListener};
 mod config;
 mod forgejo;
 
 fn main() {
-    let args = env::vars();
-    for i in args {
-        println!("{} = {}", i.0, i.1);
+    let config = config::Config::build();
+    let addr = format!("{}:{}", config.network.host, config.network.port);
+    let listener = TcpListener::bind(addr).unwrap();
+
+    for stream in listener.incoming() {
+        let stream = stream.unwrap();
+
+        println!("Connection established!");
     }
 }
