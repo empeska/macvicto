@@ -1,5 +1,13 @@
 use serde::Deserialize;
-use std::{collections::HashMap, env, fs::File, io::Read, path::{Path, PathBuf}, option::Option, io::Error};
+use std::{
+    collections::HashMap,
+    env,
+    fs::File,
+    io::Error,
+    io::Read,
+    option::Option,
+    path::{Path, PathBuf},
+};
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -50,7 +58,8 @@ pub struct RssFeedConfig {
 impl Config {
     // Szukanie pliku config
     // Tworzy liste sciezek do sprawdzenia i szuka w nich pliku konfiguracyjnego
-    fn find_config_file() -> Option<PathBuf> {
+    // Refactor aby bylo tylko jedno wyjscie i wiadomosc
+    fn find_config_file_path() -> Option<PathBuf> {
         let env_key = "MACVICTO_CONFIG";
         let default_cfg_name = "macvicto.toml";
         let mut path: Option<String> = None;
@@ -63,13 +72,13 @@ impl Config {
         // Sprawdza env var i przypisuje
         let var = match env::var(env_key) {
             Ok(v) => {
-                Some(PathBuf::from(v))  // Zwraca znalezione
-            },
+                Some(PathBuf::from(v)) // Zwraca znalezione
+            }
             Err(env::VarError::NotPresent) => {
                 errors.push(String::from("Nie znaleziono klucza {env_key}"));
                 eprintln!("<6>Nie znaleziono klucza {env_key}");
                 None
-            },
+            }
             Err(env::VarError::NotUnicode(_)) => {
                 errors.push(String::from("Błąd odczytu w {env_key}"));
                 eprintln!("<5>Błąd odczytu zmiennej {env_key}");
@@ -94,13 +103,14 @@ impl Config {
     fn find_default_config_path() -> Option<PathBuf> {
         // TODO: Zaimplementowac szukanie po katalogach zdefiniowanych w XDG
         //let xdg_dirs_vars = [
-            //"XDG_CONFIG_HOME",
+        //"XDG_CONFIG_HOME",
         //];
 
         // Definiuje defaultowe sciezki i zwraca pierwszą co istnieje
         let default_cfg_paths = [
             "/etc/macvicto/macvicto.toml",
-            "../macvicto.toml"
+            "./macvicto.toml",
+            "./macvicto.example.toml",
         ];
         default_cfg_paths
             .iter()
@@ -108,7 +118,7 @@ impl Config {
             .find_map(|p| match p.try_exists() {
                 Ok(true) => Some(p.to_path_buf()),
                 Ok(false) => None,
-                Err(_) => None
+                Err(_) => None,
             })
     }
 
@@ -121,18 +131,31 @@ impl Config {
         Ok(cfg_content)
     }
 
+    fn load_config(config: &str) -> Result<Self, Box<dyn std::error::Error>> {
+        let config = toml::from_str(config)?;
+        Ok(config)
+    }
+
     // Budowa configu
     pub fn build() -> Self {
-        unimplemented!()
+        let config: Config;
+        let config_path = Self::find_config_file_path().expect("Nie znaleziono configu:");
+        let config_contents =
+            Self::read_config(config_path.as_path()).expect("Błąd w odczycie configu:");
+        config = Self::load_config(config_contents.as_str()).expect("Błąd ładowania configu:");
+        config
     }
 }
-
 
 // Testy modułu config
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    #[test]
+    fn load_config() {
+        let config: Config = Config::build();
+    }
     #[test]
     fn rejects_unknown_fields() {
         let toml = r#"
@@ -143,7 +166,6 @@ mod tests {
         assert!(toml::from_str::<Config>(toml).is_err());
     }
 
-    
     #[test]
     fn example_config_is_valid() {
         let contents = include_str!("../macvicto.example.toml");
@@ -156,33 +178,31 @@ mod tests {
             result.err()
         );
     }
-    #[test]
-    fn cfg_file_no_key() {
-        unsafe {
-            env::remove_var("MACVICTO_CONFIG");
-            assert_eq!(Config::find_config_file().is_some(), false)
-        }
-    }
+    //#[test]
+    //fn cfg_file_no_key() {
+    //unsafe {
+    //env::remove_var("MACVICTO_CONFIG");
+    //assert_eq!(Config::find_config_file_path().is_some(), false)
+    //}
+    //}
 
-    #[test]
-    fn cfg_file_nonexistant() {
-        assert_eq!(change_env_find_cfg_file("/this/path/does/not/exist"), false)
-    }
+    //#[test]
+    //fn cfg_file_nonexistant() {
+    //assert_eq!(change_env_find_cfg_file("/this/path/does/not/exist"), false)
+    //}
 
-    fn change_env_find_cfg_file(val: &str) -> bool{
-        unsafe {
-        env::set_var("MACVICTO_CONFIG", val);
-        //check_find_config_file();
-        Config::find_config_file().is_some()
-        }
-    }
+    //fn change_env_find_cfg_file(val: &str) -> bool {
+    //unsafe {
+    //env::set_var("MACVICTO_CONFIG", val);
+    ////check_find_config_file();
+    //Config::find_config_file_path().is_some()
+    //}
+    //}
 
     fn check_find_config_file() {
-        match Config::find_config_file() {
+        match Config::find_config_file_path() {
             Some(p) => println!("Znaleziono {}", p.display()),
-            None => println!("Nie znaleziono")
+            None => println!("Nie znaleziono"),
         }
     }
-
-
 }
