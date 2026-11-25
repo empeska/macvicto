@@ -24,6 +24,7 @@ fn main() {
     }
 }
 
+// TODO potrzebna MEGA REFAKTORYZACJA!!!
 fn handle_connection(mut client: TcpStream, config: &config::Config) -> std::io::Result<()> {
     let mut buffer = [0; 4096];
     let bytes_read = client.read(&mut buffer)?;
