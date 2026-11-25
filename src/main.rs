@@ -1,5 +1,8 @@
 use crate::config::Config;
-use crate::forgejo::heatmap::Heatmap;
+use crate::{
+    forgejo::heatmap::Heatmap,
+    server::{request::Request, response::Response},
+};
 use std::{
     collections::HashMap,
     io::{Read, Write},
@@ -7,6 +10,7 @@ use std::{
 };
 mod config;
 mod forgejo;
+mod server;
 
 fn main() {
     let config = config::Config::build();
@@ -26,32 +30,21 @@ fn main() {
 
 // TODO potrzebna MEGA REFAKTORYZACJA!!!
 fn handle_connection(mut client: TcpStream, config: &config::Config) -> std::io::Result<()> {
-    let mut buffer = [0; 4096];
-    let bytes_read = client.read(&mut buffer)?;
-
-    let request = String::from_utf8_lossy(&buffer[..bytes_read]);
-    let request_line = request.lines().next().unwrap_or("");
-
-    let mut parts = request_line.split_whitespace();
-    let method = parts.next().unwrap_or("");
-    let target = parts.next().unwrap_or("");
-
-    if method != "GET" {
-        return respond(&mut client, "405 Method Not Allowed", "{}");
+    let request = Request::from_stream(&mut client)?;
+    if request.method != "GET" {
+        return Response::method_not_allowed().send(&mut client);
     }
 
-    let (path, query) = target.split_once('?').unwrap_or((target, ""));
+    let (path, params) = (request.path, request.query);
 
     if path != "/forgejo/heatmap" {
-        return respond(&mut client, "404 Not Found", "{}");
+        return Response::not_found().send(&mut client);
     }
-
-    let params: HashMap<&str, &str> = query.split('&').filter_map(|p| p.split_once('=')).collect();
 
     let days = params
         .get("days")
         .and_then(|v| v.parse::<u32>().ok())
-        .unwrap_or(365);
+        .unwrap_or(28);
 
     let levels = params
         .get("levels")
@@ -101,7 +94,7 @@ fn handle_connection(mut client: TcpStream, config: &config::Config) -> std::io:
         }
     };
 
-    respond(&mut client, "200 OK", &json.to_string())
+    Response::json(json).send(&mut client)
 }
 
 fn respond(client: &mut TcpStream, status: &str, body: &str) -> std::io::Result<()> {
