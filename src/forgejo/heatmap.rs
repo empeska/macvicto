@@ -77,7 +77,7 @@ impl Heatmap {
         Ok(())
     }
 
-    fn add_json(&mut self, json_string: &str) -> Result<(), HeatmapError> {
+    pub fn add_json(&mut self, json_string: &str) -> Result<(), HeatmapError> {
         let json_val: Value = serde_json::from_str(json_string)?;
         let cell_array = json_val.as_array().ok_or("To nie jest array")?;
 
