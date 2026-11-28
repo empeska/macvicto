@@ -5,7 +5,7 @@ use crate::{config::Config, forgejo::heatmap::Heatmap};
 
 #[derive(Debug)]
 pub struct Clients {
-    forgejo: ForgejoClient,
+    pub forgejo: ForgejoClient,
 }
 
 #[derive(Debug)]
@@ -13,10 +13,10 @@ pub struct ForgejoClient {
     address: SocketAddrV4,
 }
 
-impl<'a> Clients {
+impl Clients {
     pub fn new(config: &Config) -> Self {
         Self {
-            forgejo: ForgejoClient::new(&config),
+            forgejo: ForgejoClient::new(config),
         }
     }
 }
@@ -26,52 +26,56 @@ impl ForgejoClient {
         let ip = config.services["forgejo"]
             .host
             .parse()
-            .expect("Invalid Forgejo IP");
+            .expect("<2>Błędny adres IP serwera Forgejo");
         let port = config.services["forgejo"].port;
         Self {
             address: SocketAddrV4::new(ip, port),
         }
     }
 
-    pub fn get_heatmap(&self, username: &str) -> Heatmap {
-        // Request do serwera Forgejo
+    pub fn get_heatmap(&self, username: &str) -> Result<Heatmap, Box<dyn std::error::Error>> {
+        eprintln!("<7>Pobieranie heatmapy użytkownika {username}");
+
         let path = format!("/api/v1/users/{username}/heatmap");
-        let srv_response = match self.request(&path) {
-            Ok(response) => response,
-            Err(e) => {
-                eprintln!(
-                    "<3>Próba otrzymania odpowiedzi z Forgejo skończyła się niepowodzeniem: {e}"
-                );
-                return Heatmap::default();
-            }
-        };
+        let response = self.request(&path)?;
+
+        if !response.status().is_success() {
+            return Err(format!("Forgejo zwróciło HTTP {}", response.status()).into());
+        }
 
         let mut heatmap = Heatmap::new();
-        if let Err(e) = heatmap.add_json(&srv_response.into_body()) {
-            eprintln!("<3>Próba konwersji json na heatmap się nie powiodła: {e}");
-            return Heatmap::default();
-        };
-        heatmap
+        heatmap.add_json(response.body())?;
+
+        eprintln!("<7>Poprawnie pobrano heatmapę użytkownika {username}");
+
+        Ok(heatmap)
     }
 
     fn request(&self, path: &str) -> Result<http::Response<String>, Box<dyn std::error::Error>> {
+        eprintln!("<7>Łączenie z Forgejo: {}{}", self.address, path);
+
         let mut buf = String::new();
         let mut stream = TcpStream::connect(self.address)?;
 
         write!(
             stream,
             "GET {path} HTTP/1.1\r\n\
-             Host: {}\r\n\
-             Accept: application/json\r\n\
-             Connection: close\r\n\
-             \r\n",
+         Host: {}\r\n\
+         Accept: application/json\r\n\
+         Connection: close\r\n\
+         \r\n",
             self.address
         )?;
 
         stream.read_to_string(&mut buf)?;
+
         let response = Self::parse_response(&buf)?;
+
+        eprintln!("<7>Forgejo odpowiedziało: {}", response.status());
+
         Ok(response)
     }
+
     fn parse_response(raw: &str) -> Result<http::Response<String>, Box<dyn std::error::Error>> {
         let (head, body) = raw
             .split_once("\r\n\r\n")

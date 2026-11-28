@@ -61,65 +61,63 @@ impl Config {
     // Refactor aby bylo tylko jedno wyjscie i wiadomosc
     fn find_config_file_path() -> Option<PathBuf> {
         let env_key = "MACVICTO_CONFIG";
-        let default_cfg_name = "macvicto.toml";
-        let mut path: Option<String> = None;
-        let mut errors = Vec::new();
 
-        // Sprawdz command line
-        // Trzeba zrobic biblioteke do szukania konkretnych argumentów i ich wartości
-        //unimplemented!();
+        eprintln!("<7>Sprawdzanie zmiennej środowiskowej {env_key}");
 
-        // Sprawdza env var i przypisuje
         let var = match env::var(env_key) {
             Ok(v) => {
-                Some(PathBuf::from(v)) // Zwraca znalezione
+                let path = PathBuf::from(v);
+                eprintln!("<6>Znaleziono ścieżkę konfiguracji: {}", path.display());
+                Some(path)
             }
             Err(env::VarError::NotPresent) => {
-                errors.push(String::from("Nie znaleziono klucza {env_key}"));
-                eprintln!("<6>Nie znaleziono klucza {env_key}");
+                eprintln!("<7>Nie ustawiono zmiennej {env_key}");
                 None
             }
             Err(env::VarError::NotUnicode(_)) => {
-                errors.push(String::from("Błąd odczytu w {env_key}"));
-                eprintln!("<5>Błąd odczytu zmiennej {env_key}");
+                eprintln!("<4>Zmienna {env_key} zawiera nieprawidłowe kodowanie");
                 None
             }
         };
-        eprintln!("<6>Nie znaleziono configu w zmiennych środowiska");
 
-        // Zwraca scieżkę jeżeli plik się otwiera
         if let Some(path) = var {
-            if let Ok(_file) = File::open(&path) {
-                return Some(path);
-            } else {
-                eprintln!("<4>Błąd otwarcia pliku {}", path.display());
+            match File::open(&path) {
+                Ok(_) => return Some(path),
+                Err(e) => {
+                    eprintln!("<4>Nie można otworzyć {}: {e}", path.display());
+                }
             }
         }
 
-        // Zwroc defaultowy config albo nic
+        eprintln!("<7>Próba znalezienia domyślnego pliku konfiguracji");
+
         Config::find_default_config_path()
     }
 
     fn find_default_config_path() -> Option<PathBuf> {
-        // TODO: Zaimplementowac szukanie po katalogach zdefiniowanych w XDG
-        //let xdg_dirs_vars = [
-        //"XDG_CONFIG_HOME",
-        //];
-
-        // Definiuje defaultowe sciezki i zwraca pierwszą co istnieje
         let default_cfg_paths = [
             "/etc/macvicto/macvicto.toml",
             "./macvicto.toml",
             "./macvicto.example.toml",
         ];
-        default_cfg_paths
+
+        let found = default_cfg_paths
             .iter()
             .map(Path::new)
             .find_map(|p| match p.try_exists() {
                 Ok(true) => Some(p.to_path_buf()),
                 Ok(false) => None,
-                Err(_) => None,
-            })
+                Err(e) => {
+                    eprintln!("<4>Błąd sprawdzania {}: {e}", p.display());
+                    None
+                }
+            });
+
+        if let Some(path) = &found {
+            eprintln!("<6>Znaleziono konfigurację: {}", path.display());
+        }
+
+        found
     }
 
     // Ladowanie configu
@@ -138,11 +136,19 @@ impl Config {
 
     // Budowa configu
     pub fn build() -> Self {
-        let config: Config;
-        let config_path = Self::find_config_file_path().expect("Nie znaleziono configu:");
-        let config_contents =
-            Self::read_config(config_path.as_path()).expect("Błąd w odczycie configu:");
-        config = Self::load_config(config_contents.as_str()).expect("Błąd ładowania configu:");
+        eprintln!("<6>Ładowanie konfiguracji MacVicto");
+
+        let config_path =
+            Self::find_config_file_path().expect("<2>Nie znaleziono pliku konfiguracji");
+
+        let config_contents = Self::read_config(&config_path)
+            .unwrap_or_else(|e| panic!("<2>Nie można odczytać {}: {e}", config_path.display()));
+
+        let config = Self::load_config(&config_contents)
+            .unwrap_or_else(|e| panic!("<2>Nie można sparsować konfiguracji: {e}"));
+
+        eprintln!("<6>Konfiguracja załadowana pomyślnie");
+
         config
     }
 }

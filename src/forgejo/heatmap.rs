@@ -105,8 +105,7 @@ impl Heatmap {
         let mut result_vec: Vec<Value> = Vec::with_capacity(days as usize);
         let today: Date = ZonedDateTime::now().date();
         let start_date: Date = today.checked_sub(Span::new().days(days))?;
-
-        println!("od {} do {}", start_date, today);
+        eprintln!("<7>Generowanie heatmapy od {start_date} do {today}");
         // Pętla od start_date do today
         for offset in 0..=days {
             let day = start_date.checked_add(Span::new().days(offset as i64))?;

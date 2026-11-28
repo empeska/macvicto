@@ -1,4 +1,5 @@
-use std::net::{SocketAddrV4, TcpListener};
+use crate::server::{request::Request, response::Response};
+use std::net::{SocketAddrV4, TcpListener, TcpStream};
 
 use crate::{config::Config, server::client::Clients};
 
@@ -7,7 +8,7 @@ pub mod request;
 pub mod response;
 
 #[derive(Debug)]
-struct Server {
+pub struct Server {
     listener: TcpListener,
     clients: Clients,
 }
@@ -28,6 +29,78 @@ impl Server {
         ));
         let clients = Clients::new(config);
         Self { listener, clients }
+    }
+
+    pub fn run(&self) {
+        eprintln!(
+            "<6>MacVicto uruchomiony na {}",
+            self.listener.local_addr().unwrap()
+        );
+        eprintln!("<6>Oczekiwanie na połączenia...");
+        for incoming in self.listener.incoming() {
+            match incoming {
+                Ok(mut stream) => {
+                    if let Err(e) = self.handle_connection(&mut stream) {
+                        eprintln!("<3>Błąd połączenia: {e}");
+                    }
+                }
+                Err(e) => eprintln!("<3>Błąd akceptowania połączenia: {e}"),
+            }
+        }
+    }
+
+    fn handle_connection(&self, stream: &mut TcpStream) -> std::io::Result<()> {
+        let request = Request::from_stream(stream)?;
+        eprintln!("<6>Odebrano żądanie: {} {}", request.method, request.path);
+        let response = self.route(&request);
+        response.send(stream)?;
+        eprintln!(
+            "<6>Wysyłanie odpowiedzi: {} {}",
+            response.status, response.reason
+        );
+        Ok(())
+    }
+    fn route(&self, request: &Request) -> Response {
+        match (request.method.as_str(), request.path.as_str()) {
+            ("GET", "/heatmap") => {
+                let heatmap = match self.clients.forgejo.get_heatmap("polando") {
+                    Ok(heatmap) => heatmap,
+                    Err(e) => {
+                        eprintln!("<3>Błąd pobierania heatmapy z Forgejo: {e}");
+                        return Response {
+                            status: 502,
+                            reason: "Bad Gateway",
+                            content_type: "text/plain",
+                            body: "Bad Gateway".to_string(),
+                        };
+                    }
+                };
+
+                match heatmap.to_json(30, 6) {
+                    Ok(json) => Response::json(json),
+                    Err(e) => {
+                        eprintln!("<3>Błąd konwersji heatmapy na JSON: {e}");
+                        Response {
+                            status: 500,
+                            reason: "Internal Server Error",
+                            content_type: "text/plain",
+                            body: "Internal Server Error".to_string(),
+                        }
+                    }
+                }
+            }
+
+            _ => {
+                eprintln!("<4>Nieznany endpoint: {} {}", request.method, request.path);
+
+                Response {
+                    status: 404,
+                    reason: "Not Found",
+                    content_type: "text/plain",
+                    body: "Not Found".to_string(),
+                }
+            }
+        }
     }
 }
 
