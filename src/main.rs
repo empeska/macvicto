@@ -1,5 +1,4 @@
 use crate::{
-    client::Clients,
     config::Config,
     forgejo::heatmap::Heatmap,
     server::{request::Request, response::Response},
@@ -11,7 +10,6 @@ use std::{
 mod config;
 mod forgejo;
 mod server;
-mod client;
 
 fn main() {
     let config = Config::build();
