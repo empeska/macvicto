@@ -1,19 +1,20 @@
-use crate::config::Config;
 use crate::{
+    client::Clients,
+    config::Config,
     forgejo::heatmap::Heatmap,
     server::{request::Request, response::Response},
 };
 use std::{
-    collections::HashMap,
     io::{Read, Write},
     net::{TcpListener, TcpStream},
 };
 mod config;
 mod forgejo;
 mod server;
+mod client;
 
 fn main() {
-    let config = config::Config::build();
+    let config = Config::build();
     let addr = format!("{}:{}", config.network.host, config.network.port);
     let listener = TcpListener::bind(&addr).unwrap();
 

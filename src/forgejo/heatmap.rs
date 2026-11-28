@@ -2,7 +2,7 @@ use jiff::{Span, Timestamp, ZonedDateTime, civil::Date, tz::TimeZone};
 use serde_json::{Value, json};
 use std::{collections::HashMap, fmt};
 
-#[derive(Default)]
+#[derive(Default, Debug)]
 pub struct Heatmap {
     cells: HashMap<Date, i64>,
 }
@@ -68,14 +68,7 @@ impl Heatmap {
         Self::default()
     }
 
-    pub fn from_json(json: Vec<Value>) -> Self {
-        let mut heatmap = Self::new();
-        for val in json {
-            heatmap.add_json(&val.to_string());
-        }
-        heatmap
-    }
-
+    // TODO: Poprawic nazwe
     pub fn add_json(&mut self, json_string: &str) -> Result<(), HeatmapError> {
         let json_val: Value = serde_json::from_str(json_string)?;
         let cell_array = json_val.as_array().ok_or("To nie jest array")?;
