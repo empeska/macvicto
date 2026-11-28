@@ -3,10 +3,12 @@ use std::net::{SocketAddrV4, TcpStream};
 
 use crate::{config::Config, forgejo::heatmap::Heatmap};
 
+#[derive(Debug)]
 pub struct Clients {
     forgejo: ForgejoClient,
 }
 
+#[derive(Debug)]
 pub struct ForgejoClient {
     address: SocketAddrV4,
 }
