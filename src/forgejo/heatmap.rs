@@ -68,13 +68,12 @@ impl Heatmap {
         Self::default()
     }
 
-    fn add(&mut self, date: Date, contributions: i64) -> Result<(), HeatmapError> {
-        if self.cells.contains_key(&date) {
-            *self.cells.entry(date).or_default() += contributions;
-        } else {
-            self.cells.insert(date, contributions);
+    pub fn from_json(json: Vec<Value>) -> Self {
+        let mut heatmap = Self::new();
+        for val in json {
+            heatmap.add_json(&val.to_string());
         }
-        Ok(())
+        heatmap
     }
 
     pub fn add_json(&mut self, json_string: &str) -> Result<(), HeatmapError> {
@@ -156,8 +155,16 @@ impl Heatmap {
 
             value["level"] = json!(level);
         }
-
         data
+    }
+
+    fn add(&mut self, date: Date, contributions: i64) -> Result<(), HeatmapError> {
+        if self.cells.contains_key(&date) {
+            *self.cells.entry(date).or_default() += contributions;
+        } else {
+            self.cells.insert(date, contributions);
+        }
+        Ok(())
     }
 }
 
