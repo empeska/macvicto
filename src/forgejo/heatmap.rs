@@ -2,7 +2,7 @@ use jiff::{Span, Timestamp, ZonedDateTime, civil::Date, tz::TimeZone};
 use serde_json::{Value, json};
 use std::{collections::HashMap, fmt};
 
-#[derive(Default)]
+#[derive(Default, Debug)]
 pub struct Heatmap {
     cells: HashMap<Date, i64>,
 }
@@ -68,15 +68,7 @@ impl Heatmap {
         Self::default()
     }
 
-    fn add(&mut self, date: Date, contributions: i64) -> Result<(), HeatmapError> {
-        if self.cells.contains_key(&date) {
-            *self.cells.entry(date).or_default() += contributions;
-        } else {
-            self.cells.insert(date, contributions);
-        }
-        Ok(())
-    }
-
+    // TODO: Poprawic nazwe
     pub fn add_json(&mut self, json_string: &str) -> Result<(), HeatmapError> {
         let json_val: Value = serde_json::from_str(json_string)?;
         let cell_array = json_val.as_array().ok_or("To nie jest array")?;
@@ -113,8 +105,7 @@ impl Heatmap {
         let mut result_vec: Vec<Value> = Vec::with_capacity(days as usize);
         let today: Date = ZonedDateTime::now().date();
         let start_date: Date = today.checked_sub(Span::new().days(days))?;
-
-        println!("od {} do {}", start_date, today);
+        eprintln!("<7>Generowanie heatmapy od {start_date} do {today}");
         // Pętla od start_date do today
         for offset in 0..=days {
             let day = start_date.checked_add(Span::new().days(offset as i64))?;
@@ -156,8 +147,16 @@ impl Heatmap {
 
             value["level"] = json!(level);
         }
-
         data
+    }
+
+    fn add(&mut self, date: Date, contributions: i64) -> Result<(), HeatmapError> {
+        if let std::collections::hash_map::Entry::Vacant(e) = self.cells.entry(date) {
+            e.insert(contributions);
+        } else {
+            *self.cells.entry(date).or_default() += contributions;
+        }
+        Ok(())
     }
 }
 
