@@ -23,10 +23,8 @@ impl Server {
                 .expect("<2>Błąd w konfiguracji adresu MacVicto"),
             config.network.port,
         ))
-        .expect(&format!(
-            "<2>Nie można przypisać adresu {}:{}",
-            config.network.host, config.network.port
-        ));
+        .unwrap_or_else(|_| panic!("<2>Nie można przypisać adresu {}:{}",
+            config.network.host, config.network.port));
         let clients = Clients::new(config);
         Self { listener, clients }
     }

@@ -151,10 +151,10 @@ impl Heatmap {
     }
 
     fn add(&mut self, date: Date, contributions: i64) -> Result<(), HeatmapError> {
-        if self.cells.contains_key(&date) {
-            *self.cells.entry(date).or_default() += contributions;
+        if let std::collections::hash_map::Entry::Vacant(e) = self.cells.entry(date) {
+            e.insert(contributions);
         } else {
-            self.cells.insert(date, contributions);
+            *self.cells.entry(date).or_default() += contributions;
         }
         Ok(())
     }
