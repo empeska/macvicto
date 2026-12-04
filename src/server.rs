@@ -87,7 +87,21 @@ impl Server {
                     }
                 }
             }
-
+            ("GET", "/wol/status") => {
+                let status = self.clients.wol.devices_status();
+                match serde_json::to_value(&status) {
+                    Ok(j) => Response::json(j),
+                    Err(e) => {
+                        eprintln!("<3>Błąd konwersji wol status na JSON: {e}");
+                        Response {
+                            status: 500,
+                            reason: "Internal Server Error",
+                            content_type: "text/plain",
+                            body: "Internal Server Error".to_string(),
+                        }
+                    }
+                }
+            },
             _ => {
                 eprintln!("<4>Nieznany endpoint: {} {}", request.method, request.path);
 

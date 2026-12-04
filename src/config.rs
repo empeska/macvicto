@@ -9,12 +9,16 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use crate::config::wolcfg::WoLDevice;
+mod wolcfg;
+
 #[derive(Debug, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
     pub app: AppConfig,
     pub network: NetworkConfig,
     pub services: HashMap<String, ServiceConfig>,
+    pub wol: HashMap<String, WoLDevice>,
     pub rss: RssConfig,
 }
 

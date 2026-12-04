@@ -113,6 +113,7 @@ dependencies = [
  "serde",
  "serde_json",
  "toml",
+ "wol",
 ]
 
 [[package]]
@@ -273,6 +274,12 @@ name = "winnow"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
+
+[[package]]
+name = "wol"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "048fa885c28371734439cacbf8892064de72f89203472b30165d5e4710b66b28"
 
 [[package]]
 name = "zmij"

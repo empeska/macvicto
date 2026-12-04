@@ -14,6 +14,10 @@ port = 3000
 host = "gitea.local"
 port = 3000
 
+[wol.tower]
+ip = "192.168.1.101"
+mac = "b4:2e:99:1f:9a:56"
+
 [rss]
 poll_interval = 1800
 

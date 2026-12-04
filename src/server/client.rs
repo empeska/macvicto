@@ -1,11 +1,15 @@
 use std::io::{Read, Write};
 use std::net::{SocketAddrV4, TcpStream};
 
+use crate::server::client::wolclient::WoLClient;
 use crate::{config::Config, forgejo::heatmap::Heatmap};
+
+mod wolclient;
 
 #[derive(Debug)]
 pub struct Clients {
     pub forgejo: ForgejoClient,
+    pub wol: WoLClient,
 }
 
 #[derive(Debug)]
@@ -17,6 +21,7 @@ impl Clients {
     pub fn new(config: &Config) -> Self {
         Self {
             forgejo: ForgejoClient::new(config),
+            wol: WoLClient::new(config),
         }
     }
 }
