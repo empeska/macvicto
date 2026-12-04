@@ -23,8 +23,12 @@ impl Server {
                 .expect("<2>Błąd w konfiguracji adresu MacVicto"),
             config.network.port,
         ))
-        .unwrap_or_else(|_| panic!("<2>Nie można przypisać adresu {}:{}",
-            config.network.host, config.network.port));
+        .unwrap_or_else(|_| {
+            panic!(
+                "<2>Nie można przypisać adresu {}:{}",
+                config.network.host, config.network.port
+            )
+        });
         let clients = Clients::new(config);
         Self { listener, clients }
     }
@@ -61,7 +65,8 @@ impl Server {
     fn route(&self, request: &Request) -> Response {
         match (request.method.as_str(), request.path.as_str()) {
             ("GET", "/heatmap") => {
-                let heatmap = match self.clients.forgejo.get_heatmap("polando") {
+                let heatmap = match self.clients.forgejo.get_heatmap("polando")
+                {
                     Ok(heatmap) => heatmap,
                     Err(e) => {
                         eprintln!("<3>Błąd pobierania heatmapy z Forgejo: {e}");
@@ -101,9 +106,11 @@ impl Server {
                         }
                     }
                 }
-            },
+            }
             ("GET", "/wol/wake") => {
-                let Some(dev_name) = request.query.get("device").filter(|s| !s.is_empty()) else {
+                let Some(dev_name) =
+                    request.query.get("device").filter(|s| !s.is_empty())
+                else {
                     return Response {
                         status: 400,
                         reason: "Bad Request",
@@ -117,14 +124,18 @@ impl Server {
                         "status": "ok",
                         "device": dev_name
                     })),
-                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => Response {
-                        status: 404,
-                        reason: "Not Found",
-                        content_type: "text/plain",
-                        body: format!("Device '{dev_name}' not found"),
-                    },
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                        Response {
+                            status: 404,
+                            reason: "Not Found",
+                            content_type: "text/plain",
+                            body: format!("Device '{dev_name}' not found"),
+                        }
+                    }
                     Err(e) => {
-                        eprintln!("<3>Błąd wysyłania pakietu WoL dla '{dev_name}': {e}");
+                        eprintln!(
+                            "<3>Błąd wysyłania pakietu WoL dla '{dev_name}': {e}"
+                        );
                         Response {
                             status: 500,
                             reason: "Internal Server Error",
@@ -135,7 +146,10 @@ impl Server {
                 }
             }
             _ => {
-                eprintln!("<4>Nieznany endpoint: {} {}", request.method, request.path);
+                eprintln!(
+                    "<4>Nieznany endpoint: {} {}",
+                    request.method, request.path
+                );
 
                 Response {
                     status: 404,

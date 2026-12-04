@@ -1,5 +1,9 @@
 use std::{
-    collections::HashMap, io::ErrorKind, net::{IpAddr, Ipv4Addr, SocketAddr, SocketAddrV4, TcpStream}, process::Command, time::Duration,
+    collections::HashMap,
+    io::ErrorKind,
+    net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream},
+    process::Command,
+    time::Duration,
 };
 
 use wol::MacAddress;
@@ -26,13 +30,15 @@ impl WoLClient {
         }
         Self { devices }
     }
-    
+
     pub fn device_names(&self) -> Vec<&str> {
         self.devices.keys().map(String::as_str).collect()
     }
     pub fn is_online(&self, dev_name: &str) -> bool {
         // Offline jeżeli urządzenie nie istnieje
-        let Some(dev) = self.devices.get(dev_name) else { return false };
+        let Some(dev) = self.devices.get(dev_name) else {
+            return false;
+        };
         let ip = dev.ip;
         // Port 22 bo zwykle dziala
         let socket = SocketAddr::new(ip, 22);
@@ -51,7 +57,9 @@ impl WoLClient {
     }
     pub fn devices_status(&self) -> HashMap<&str, bool> {
         let mut result = HashMap::new();
-        for dev in self.device_names() { result.insert(dev, self.is_online(dev)); }
+        for dev in self.device_names() {
+            result.insert(dev, self.is_online(dev));
+        }
         result
     }
 
@@ -59,8 +67,8 @@ impl WoLClient {
         let broadcast_addr = (Ipv4Addr::BROADCAST, 9).into();
         let Some(device) = self.devices.get(dev_name) else {
             return Err(std::io::Error::new(
-                    std::io::ErrorKind::NotFound,
-                    format!("Device '{dev_name}' not found"),
+                std::io::ErrorKind::NotFound,
+                format!("Device '{dev_name}' not found"),
             ));
         };
         wol::send_magic_packet(device.mac, None, broadcast_addr)?;

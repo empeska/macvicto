@@ -29,7 +29,8 @@ impl Request {
             ));
         }
 
-        let (path, query_string) = target.split_once('?').unwrap_or((target, ""));
+        let (path, query_string) =
+            target.split_once('?').unwrap_or((target, ""));
 
         let query = query_string
             .split('&')
@@ -42,9 +43,5 @@ impl Request {
             path: path.to_string(),
             query,
         })
-    }
-
-    pub fn query_param(&self, key: &str) -> Option<&str> {
-        self.query.get(key).map(String::as_str)
     }
 }

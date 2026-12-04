@@ -48,7 +48,9 @@ impl fmt::Display for HeatmapError {
         match self {
             Self::Json(err) => write!(f, "JSON parse error: {err}"),
             Self::Time(err) => write!(f, "Timestamp error: {err}"),
-            Self::InvalidFormat(msg) => write!(f, "Invalid heatmap format: {msg}"),
+            Self::InvalidFormat(msg) => {
+                write!(f, "Invalid heatmap format: {msg}")
+            }
         }
     }
 }
@@ -91,7 +93,8 @@ impl Heatmap {
                     .as_i64()
                     .expect("Timestamp nie przekonwertował na int"),
             )?;
-            let cell_date: Date = cell_timestamp.to_zoned_datetime(TimeZone::system()).into();
+            let cell_date: Date =
+                cell_timestamp.to_zoned_datetime(TimeZone::system()).into();
             self.add(cell_date, cell_contributions)?;
         }
         Ok(())
@@ -101,14 +104,19 @@ impl Heatmap {
     // Poziom to wartosci `0 - levels` która reprezentuje znormalizowana ilosc kontrybucji
     // Json zaczyna się datą `days` dni temu a konczy na dniu dzisiejszym
     // Dni które nie występują w Heatmap są wypełniane 0 contributions i 0 level
-    pub fn to_json(&self, days: u32, levels: u16) -> Result<Value, jiff::Error> {
+    pub fn to_json(
+        &self,
+        days: u32,
+        levels: u16,
+    ) -> Result<Value, jiff::Error> {
         let mut result_vec: Vec<Value> = Vec::with_capacity(days as usize);
         let today: Date = ZonedDateTime::now().date();
         let start_date: Date = today.checked_sub(Span::new().days(days))?;
         eprintln!("<7>Generowanie heatmapy od {start_date} do {today}");
         // Pętla od start_date do today
         for offset in 0..=days {
-            let day = start_date.checked_add(Span::new().days(offset as i64))?;
+            let day =
+                start_date.checked_add(Span::new().days(offset as i64))?;
             let value: Value;
             // sprawdz czy day istnieje w Heatmap
             if let Some(contributions) = self.cells.get(&day) {
@@ -142,7 +150,8 @@ impl Heatmap {
             let level = if max == 0 || contributions == 0 {
                 0
             } else {
-                ((contributions as f64 / max as f64) * levels as f64).ceil() as u16
+                ((contributions as f64 / max as f64) * levels as f64).ceil()
+                    as u16
             };
 
             value["level"] = json!(level);
@@ -150,8 +159,14 @@ impl Heatmap {
         data
     }
 
-    fn add(&mut self, date: Date, contributions: i64) -> Result<(), HeatmapError> {
-        if let std::collections::hash_map::Entry::Vacant(e) = self.cells.entry(date) {
+    fn add(
+        &mut self,
+        date: Date,
+        contributions: i64,
+    ) -> Result<(), HeatmapError> {
+        if let std::collections::hash_map::Entry::Vacant(e) =
+            self.cells.entry(date)
+        {
             e.insert(contributions);
         } else {
             *self.cells.entry(date).or_default() += contributions;

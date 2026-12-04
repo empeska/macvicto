@@ -38,14 +38,19 @@ impl ForgejoClient {
         }
     }
 
-    pub fn get_heatmap(&self, username: &str) -> Result<Heatmap, Box<dyn std::error::Error>> {
+    pub fn get_heatmap(
+        &self,
+        username: &str,
+    ) -> Result<Heatmap, Box<dyn std::error::Error>> {
         eprintln!("<7>Pobieranie heatmapy użytkownika {username}");
 
         let path = format!("/api/v1/users/{username}/heatmap");
         let response = self.request(&path)?;
 
         if !response.status().is_success() {
-            return Err(format!("Forgejo zwróciło HTTP {}", response.status()).into());
+            return Err(
+                format!("Forgejo zwróciło HTTP {}", response.status()).into()
+            );
         }
 
         let mut heatmap = Heatmap::new();
@@ -56,7 +61,10 @@ impl ForgejoClient {
         Ok(heatmap)
     }
 
-    fn request(&self, path: &str) -> Result<http::Response<String>, Box<dyn std::error::Error>> {
+    fn request(
+        &self,
+        path: &str,
+    ) -> Result<http::Response<String>, Box<dyn std::error::Error>> {
         eprintln!("<7>Łączenie z Forgejo: {}{}", self.address, path);
 
         let mut buf = String::new();
@@ -81,7 +89,9 @@ impl ForgejoClient {
         Ok(response)
     }
 
-    fn parse_response(raw: &str) -> Result<http::Response<String>, Box<dyn std::error::Error>> {
+    fn parse_response(
+        raw: &str,
+    ) -> Result<http::Response<String>, Box<dyn std::error::Error>> {
         let (head, body) = raw
             .split_once("\r\n\r\n")
             .ok_or("Missing header/body separator")?;
@@ -98,10 +108,12 @@ impl ForgejoClient {
             _ => return Err("Unsupported HTTP version".into()),
         };
 
-        let status =
-            http::StatusCode::from_bytes(parts.next().ok_or("Missing status code")?.as_bytes())?;
+        let status = http::StatusCode::from_bytes(
+            parts.next().ok_or("Missing status code")?.as_bytes(),
+        )?;
 
-        let mut builder = http::Response::builder().version(version).status(status);
+        let mut builder =
+            http::Response::builder().version(version).status(status);
 
         // Headers
         for line in lines {

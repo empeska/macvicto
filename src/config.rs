@@ -71,7 +71,10 @@ impl Config {
         let var = match env::var(env_key) {
             Ok(v) => {
                 let path = PathBuf::from(v);
-                eprintln!("<6>Znaleziono ścieżkę konfiguracji: {}", path.display());
+                eprintln!(
+                    "<6>Znaleziono ścieżkę konfiguracji: {}",
+                    path.display()
+                );
                 Some(path)
             }
             Err(env::VarError::NotPresent) => {
@@ -79,7 +82,9 @@ impl Config {
                 None
             }
             Err(env::VarError::NotUnicode(_)) => {
-                eprintln!("<4>Zmienna {env_key} zawiera nieprawidłowe kodowanie");
+                eprintln!(
+                    "<4>Zmienna {env_key} zawiera nieprawidłowe kodowanie"
+                );
                 None
             }
         };
@@ -105,15 +110,15 @@ impl Config {
             "./macvicto.example.toml",
         ];
 
-        let found = default_cfg_paths
-            .iter()
-            .map(Path::new)
-            .find_map(|p| match p.try_exists() {
-                Ok(true) => Some(p.to_path_buf()),
-                Ok(false) => None,
-                Err(e) => {
-                    eprintln!("<4>Błąd sprawdzania {}: {e}", p.display());
-                    None
+        let found =
+            default_cfg_paths.iter().map(Path::new).find_map(|p| {
+                match p.try_exists() {
+                    Ok(true) => Some(p.to_path_buf()),
+                    Ok(false) => None,
+                    Err(e) => {
+                        eprintln!("<4>Błąd sprawdzania {}: {e}", p.display());
+                        None
+                    }
                 }
             });
 
@@ -142,14 +147,17 @@ impl Config {
     pub fn build() -> Self {
         eprintln!("<6>Ładowanie konfiguracji MacVicto");
 
-        let config_path =
-            Self::find_config_file_path().expect("<2>Nie znaleziono pliku konfiguracji");
+        let config_path = Self::find_config_file_path()
+            .expect("<2>Nie znaleziono pliku konfiguracji");
 
-        let config_contents = Self::read_config(&config_path)
-            .unwrap_or_else(|e| panic!("<2>Nie można odczytać {}: {e}", config_path.display()));
+        let config_contents =
+            Self::read_config(&config_path).unwrap_or_else(|e| {
+                panic!("<2>Nie można odczytać {}: {e}", config_path.display())
+            });
 
-        let config = Self::load_config(&config_contents)
-            .unwrap_or_else(|e| panic!("<2>Nie można sparsować konfiguracji: {e}"));
+        let config = Self::load_config(&config_contents).unwrap_or_else(|e| {
+            panic!("<2>Nie można sparsować konfiguracji: {e}")
+        });
 
         eprintln!("<6>Konfiguracja załadowana pomyślnie");
 
