@@ -1,9 +1,5 @@
 use std::{
-    collections::HashMap, 
-    net::{TcpStream, IpAddr, SocketAddr},
-    io::ErrorKind,
-    process::Command,
-    time::Duration,
+    collections::HashMap, io::ErrorKind, net::{IpAddr, Ipv4Addr, SocketAddr, SocketAddrV4, TcpStream}, process::Command, time::Duration,
 };
 
 use wol::MacAddress;
@@ -57,6 +53,18 @@ impl WoLClient {
         let mut result = HashMap::new();
         for dev in self.device_names() { result.insert(dev, self.is_online(dev)); }
         result
+    }
+
+    pub fn wake(&self, dev_name: &str) -> std::io::Result<()> {
+        let broadcast_addr = (Ipv4Addr::BROADCAST, 9).into();
+        let Some(device) = self.devices.get(dev_name) else {
+            return Err(std::io::Error::new(
+                    std::io::ErrorKind::NotFound,
+                    format!("Device '{dev_name}' not found"),
+            ));
+        };
+        wol::send_magic_packet(device.mac, None, broadcast_addr)?;
+        Ok(())
     }
 }
 

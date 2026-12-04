@@ -102,6 +102,38 @@ impl Server {
                     }
                 }
             },
+            ("GET", "/wol/wake") => {
+                let Some(dev_name) = request.query.get("device").filter(|s| !s.is_empty()) else {
+                    return Response {
+                        status: 400,
+                        reason: "Bad Request",
+                        content_type: "text/plain",
+                        body: "Missing 'device' query parameter".to_string(),
+                    };
+                };
+
+                match self.clients.wol.wake(dev_name) {
+                    Ok(()) => Response::json(serde_json::json!({
+                        "status": "ok",
+                        "device": dev_name
+                    })),
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => Response {
+                        status: 404,
+                        reason: "Not Found",
+                        content_type: "text/plain",
+                        body: format!("Device '{dev_name}' not found"),
+                    },
+                    Err(e) => {
+                        eprintln!("<3>Błąd wysyłania pakietu WoL dla '{dev_name}': {e}");
+                        Response {
+                            status: 500,
+                            reason: "Internal Server Error",
+                            content_type: "text/plain",
+                            body: "Internal Server Error".to_string(),
+                        }
+                    }
+                }
+            }
             _ => {
                 eprintln!("<4>Nieznany endpoint: {} {}", request.method, request.path);
 
