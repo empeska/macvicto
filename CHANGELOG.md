@@ -1,16 +1,22 @@
 # Changelog
 
+## [0.2.0] - 2026-12-04
+
+### Added
+- Wake-on-LAN API for checking device status.
+- Wake-on-LAN API for waking up configured devices.
+
 ## [0.1.0] - 2026-11-28
 
-### Dodano
-- Podstawowy serwer HTTP działający jednowątkowo.
-- Obsługę konfiguracji z pliku TOML.
-- Integrację z API Forgejo.
-- Pobieranie heatmapy aktywności użytkownika Forgejo.
-- Endpoint `GET /heatmap` zwracający dane w formacie JSON.
-- Podstawowy system logowania zdarzeń i błędów.
+### Added
+- Basic single-threaded HTTP server.
+- TOML configuration.
+- Forgejo API integration.
+- Forgejo user activity heatmap.
+- `GET /heatmap` endpoint returning JSON.
+- Basic logging of events and errors.
 
-### Znane ograniczenia
-- Serwer obsługuje jedno żądanie na połączenie.
-- Obsługa protokołu HTTP jest podstawowa.
-- Funkcjonalności RSS nie są jeszcze zaimplementowane.
+### Known limitations
+- The server handles one request per connection.
+- HTTP support is minimal.
+- RSS functionality is not implemented yet.

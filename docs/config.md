@@ -1,50 +1,62 @@
-# Konfiguracja programu
-## Moduły
-- Ustawienia programu
-- Zczytywanie plików konfiguracyjnych
-- Zczytywanie environment
-- Zczytywanie argumentów
+# Configuration
 
-## Opis
+MacVicto uses a TOML file for configuration.
 
-Konfiguracja programu będzie ładowana następująco:
-Plik config, zmienne środowiska, podane argumenty
+## Config file location
 
-Najpierw powinno spróbować znaleźć plik konfiguracyjny z XDG base directory, /etc/macvicto/macvicto.toml i inne (nwm jeszcze jakie dokładnie). Potem, żeby nadpisać te ustawienia powinien sprawdzić zmienne środowiska a potem argumenty podane.
-Następnie załaduje plik konfiguracyjny do ustawień, zmienne a potem podane argumenty.
+MacVicto checks the following paths in order:
 
-Argumentów i zmiennych środowiskowych nie będzie tak dużo jak samego toml.
+1. Path specified by the `MACVICTO_CONFIG` environment variable.
+2. `/etc/macvicto/macvicto.toml`
+3. `./macvicto.toml`
+4. `./macvicto.example.toml`
 
-jako że config będzie wyglądał tak
-```toml
-[app]
-data_dir = "/var/lib/macvicto"
-cache_dir = "/var/cache/macvicto"
+The first available file is used.
 
-[network]
-host = "127.0.0.1"
-port = "10000"
-...
+## Configuration sections
 
-[forgejo]
-host = "192.168.1.10"
-port = 3000
-user = "polando"
-...
-```
-to zmienne środowiskowe będą miały forumłę `MACVICTO_SEKCJA_OPCJA` np. `MACVICTO_NETWORK_HOST`
+### `[app]`
 
-Sam config będzie zdeserializowanym wartością toml, który nie przewiduje nieokreślonych pól. Jezeli takie wystąpi, należy wysłać błąd do dziennika.
-Ta wartość toml będzie najpierw utworzony z wartosci domyslnych, nastepnie bedzie nadpisany przez zmienne srodowiskowe, potem CLI a ostatecznie przez plik konfiguracyjny TOML
+| Option | Description |
+|---|---|
+| `log_level` | Log level |
+| `data_dir` | Application data directory |
 
-## Etapy utworzenia configu
-1. Znalezienie pliku configuracyjnego
- - Z wartosci domyslnych
- - Env. Vars
- - Domyslna lokacja
-2. Wczytanie domyślnego configu do toml::Value
-3. Proba odczytu pliku konfiguracyjnego do toml::Value
-4. Nadpisanie toml::Value przez envvars
-5. Nadpisanie toml::Value przez CLI
-6. Deserializacja toml::Value
-7. Konfig utworzony, walidacja
+### `[network]`
+
+| Option | Description |
+|---|---|
+| `host` | Address the HTTP server listens on |
+| `port` | Port the HTTP server listens on |
+
+### `[services.<name>]`
+
+Configuration for external services.
+
+| Option | Description |
+|---|---|
+| `host` | Service hostname or IP address |
+| `port` | Service port |
+| `user` | Optional username |
+| `token` | Optional API token |
+
+### `[wol.<name>]`
+
+Configuration for Wake-on-LAN devices.
+
+| Option | Description |
+|---|---|
+| `ip` | Device IP address |
+| `mac` | Device MAC address |
+
+### `[rss]`
+
+RSS configuration is defined in the config structure, but the RSS service is not implemented yet.
+
+## Example
+
+See [`macvicto.example.toml`](../macvicto.example.toml).
+
+## Notes
+
+Unknown configuration fields are rejected during deserialization. Configuration values are currently loaded only from the TOML file.
